@@ -1,0 +1,864 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local Theme = {
+	BgDeep       = Color3.fromRGB(10, 0, 18),
+	BgPanel      = Color3.fromRGB(20, 0, 38),
+	BgCard       = Color3.fromRGB(28, 0, 50),
+	BgItem       = Color3.fromRGB(35, 5, 60),
+	PurpleDim    = Color3.fromRGB(60, 10, 100),
+	PurpleMid    = Color3.fromRGB(107, 33, 168),
+	PurpleBright = Color3.fromRGB(168, 85, 247),
+	PurpleGlow   = Color3.fromRGB(192, 132, 252),
+	BlueMid      = Color3.fromRGB(59, 130, 246),
+	BlueBright   = Color3.fromRGB(96, 165, 250),
+	BlueCyan     = Color3.fromRGB(56, 189, 248),
+	TextPrimary  = Color3.fromRGB(240, 230, 255),
+	TextSecondary= Color3.fromRGB(167, 139, 202),
+	TextDim      = Color3.fromRGB(100, 80, 130),
+	Green        = Color3.fromRGB(74, 222, 128),
+	Red          = Color3.fromRGB(248, 113, 113),
+	Yellow       = Color3.fromRGB(250, 204, 21),
+	BorderColors = {
+		Color3.fromRGB(168, 85, 247),
+		Color3.fromRGB(96, 165, 250),
+		Color3.fromRGB(56, 189, 248),
+		Color3.fromRGB(192, 132, 252),
+	},
+}
+
+local NexusUI = {}
+NexusUI.__index = NexusUI
+
+local function Tween(obj, props, dur, style, dir)
+	TweenService:Create(obj, TweenInfo.new(dur or 0.25, style or Enum.EasingStyle.Quad, dir or Enum.EasingDirection.Out), props):Play()
+end
+
+local function Corner(r, p) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r or 8) c.Parent = p return c end
+local function Stroke(col, th, p) local s = Instance.new("UIStroke") s.Color = col or Theme.PurpleMid s.Thickness = th or 1 s.Parent = p return s end
+local function Pad(t,b,l,r,p) local u = Instance.new("UIPadding") u.PaddingTop=UDim.new(0,t or 6) u.PaddingBottom=UDim.new(0,b or 6) u.PaddingLeft=UDim.new(0,l or 10) u.PaddingRight=UDim.new(0,r or 10) u.Parent=p return u end
+
+local function AnimBorder(stroke)
+	local i = 1
+	local cols = Theme.BorderColors
+	local function cycle()
+		i = i % #cols + 1
+		Tween(stroke, {Color = cols[i]}, 1.2, Enum.EasingStyle.Sine)
+		task.delay(1.2, cycle)
+	end
+	cycle()
+end
+
+local function Notify(config)
+	config = config or {}
+	local title = config.Title or "NexusUI"
+	local msg   = config.Message or ""
+	local dur   = config.Duration or 3
+	local col   = config.Color or Theme.PurpleBright
+
+	local ng = Instance.new("ScreenGui")
+	ng.Name = "NexusNotif"
+	ng.ResetOnSpawn = false
+	ng.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	ng.Parent = PlayerGui
+
+	local nf = Instance.new("Frame")
+	nf.Size = UDim2.new(0, 260, 0, 0)
+	nf.AnchorPoint = Vector2.new(1, 0)
+	nf.Position = UDim2.new(1, 280, 0, 16)
+	nf.BackgroundColor3 = Color3.fromRGB(15, 0, 28)
+	nf.BorderSizePixel = 0
+	nf.AutomaticSize = Enum.AutomaticSize.Y
+	nf.Parent = ng
+	Corner(10, nf)
+	Stroke(col, 1, nf)
+
+	local ab = Instance.new("Frame")
+	ab.Size = UDim2.new(0, 3, 1, 0)
+	ab.BackgroundColor3 = col
+	ab.BorderSizePixel = 0
+	ab.Parent = nf
+	Corner(3, ab)
+
+	local tl = Instance.new("TextLabel")
+	tl.Text = "✦ " .. string.upper(title)
+	tl.TextSize = 10
+	tl.Font = Enum.Font.GothamBold
+	tl.TextColor3 = col
+	tl.BackgroundTransparency = 1
+	tl.Size = UDim2.new(1, -16, 0, 18)
+	tl.Position = UDim2.new(0, 12, 0, 8)
+	tl.TextXAlignment = Enum.TextXAlignment.Left
+	tl.Parent = nf
+
+	local ml = Instance.new("TextLabel")
+	ml.Text = msg
+	ml.TextSize = 12
+	ml.Font = Enum.Font.GothamMedium
+	ml.TextColor3 = Theme.TextPrimary
+	ml.BackgroundTransparency = 1
+	ml.Size = UDim2.new(1, -16, 0, 0)
+	ml.AutomaticSize = Enum.AutomaticSize.Y
+	ml.Position = UDim2.new(0, 12, 0, 28)
+	ml.TextXAlignment = Enum.TextXAlignment.Left
+	ml.TextWrapped = true
+	ml.Parent = nf
+
+	Tween(nf, {Position = UDim2.new(1, -16, 0, 16)}, 0.4, Enum.EasingStyle.Back)
+	task.delay(dur, function()
+		Tween(nf, {Position = UDim2.new(1, 280, 0, 16)}, 0.35)
+		task.delay(0.4, function() ng:Destroy() end)
+	end)
+end
+
+function NexusUI:CreateWindow(config)
+	config = config or {}
+	local title  = config.Title or "NexusUI"
+	local sub    = config.Subtitle or "Admin Panel"
+	local W      = config.Width or 420
+	local H      = config.Height or 520
+
+	local sg = Instance.new("ScreenGui")
+	sg.Name = "NexusUI"
+	sg.ResetOnSpawn = false
+	sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	sg.IgnoreGuiInset = true
+	sg.Parent = PlayerGui
+
+	local mf = Instance.new("Frame")
+	mf.Name = "Main"
+	mf.Size = UDim2.new(0, 0, 0, 0)
+	mf.Position = UDim2.new(0.5, 0, 0.5, 0)
+	mf.BackgroundColor3 = Theme.BgDeep
+	mf.BorderSizePixel = 0
+	mf.ClipsDescendants = true
+	mf.Parent = sg
+	Corner(14, mf)
+	local ms = Stroke(Theme.PurpleBright, 2, mf)
+	AnimBorder(ms)
+
+	local bg = Instance.new("UIGradient")
+	bg.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 0, 35)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(10, 0, 25)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 0, 18)),
+	})
+	bg.Rotation = 135
+	bg.Parent = mf
+
+	local tb = Instance.new("Frame")
+	tb.Name = "TitleBar"
+	tb.Size = UDim2.new(1, 0, 0, 46)
+	tb.BackgroundColor3 = Color3.fromRGB(18, 0, 32)
+	tb.BorderSizePixel = 0
+	tb.ZIndex = 5
+	tb.Parent = mf
+	Corner(14, tb)
+
+	local tg = Instance.new("UIGradient")
+	tg.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(26, 0, 53)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(13, 0, 26)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 15, 35)),
+	})
+	tg.Rotation = 90
+	tg.Parent = tb
+
+	local tline = Instance.new("Frame")
+	tline.Size = UDim2.new(1, 0, 0, 1)
+	tline.Position = UDim2.new(0, 0, 1, -1)
+	tline.BackgroundColor3 = Theme.PurpleMid
+	tline.BorderSizePixel = 0
+	tline.Parent = tb
+	local tlg = Instance.new("UIGradient")
+	tlg.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.PurpleBright),
+		ColorSequenceKeypoint.new(0.5, Theme.BlueBright),
+		ColorSequenceKeypoint.new(1, Theme.PurpleBright),
+	})
+	tlg.Parent = tline
+
+	local ttxt = Instance.new("TextLabel")
+	ttxt.Text = "✦ " .. title .. " ✦"
+	ttxt.TextSize = 16
+	ttxt.Font = Enum.Font.GothamBold
+	ttxt.TextColor3 = Theme.PurpleBright
+	ttxt.BackgroundTransparency = 1
+	ttxt.Size = UDim2.new(1, -130, 1, 0)
+	ttxt.Position = UDim2.new(0, 14, 0, 0)
+	ttxt.ZIndex = 6
+	ttxt.Parent = tb
+
+	local stxt = Instance.new("TextLabel")
+	stxt.Text = sub
+	stxt.TextSize = 10
+	stxt.Font = Enum.Font.Gotham
+	stxt.TextColor3 = Theme.TextDim
+	stxt.BackgroundTransparency = 1
+	stxt.Size = UDim2.new(0, 100, 1, 0)
+	stxt.Position = UDim2.new(0.5, -50, 0, 0)
+	stxt.TextXAlignment = Enum.TextXAlignment.Center
+	stxt.ZIndex = 6
+	stxt.Parent = tb
+
+	local minimized = false
+	local hidden = false
+
+	local function makeBtn(txt, xOffset)
+		local b = Instance.new("TextButton")
+		b.Text = txt
+		b.TextSize = 13
+		b.Font = Enum.Font.GothamBold
+		b.TextColor3 = Theme.TextDim
+		b.BackgroundColor3 = Color3.fromRGB(40, 0, 60)
+		b.Size = UDim2.new(0, 28, 0, 28)
+		b.Position = UDim2.new(1, xOffset, 0.5, -14)
+		b.ZIndex = 6
+		b.Parent = tb
+		Corner(6, b)
+		return b
+	end
+
+	local closeBtn = makeBtn(">", -38)
+	local minBtn   = makeBtn("^", -70)
+
+	closeBtn.MouseEnter:Connect(function() Tween(closeBtn, {TextColor3 = Theme.Red, BackgroundColor3 = Color3.fromRGB(80,0,30)}, 0.15) end)
+	closeBtn.MouseLeave:Connect(function() Tween(closeBtn, {TextColor3 = Theme.TextDim, BackgroundColor3 = Color3.fromRGB(40,0,60)}, 0.15) end)
+	closeBtn.MouseButton1Click:Connect(function()
+		hidden = not hidden
+		if hidden then
+			Tween(mf, {Size = UDim2.new(0, 0, 0, 0), Position = UDim2.new(0.5, 0, 0.5, 0)}, 0.4, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+			task.delay(0.45, function() sg:Destroy() end)
+		end
+	end)
+
+	minBtn.MouseEnter:Connect(function() Tween(minBtn, {TextColor3 = Theme.Yellow, BackgroundColor3 = Color3.fromRGB(60,40,0)}, 0.15) end)
+	minBtn.MouseLeave:Connect(function() Tween(minBtn, {TextColor3 = Theme.TextDim, BackgroundColor3 = Color3.fromRGB(40,0,60)}, 0.15) end)
+	minBtn.MouseButton1Click:Connect(function()
+		minimized = not minimized
+		if minimized then
+			minBtn.Text = "v"
+			Tween(mf, {Size = UDim2.new(0, W, 0, 46)}, 0.35, Enum.EasingStyle.Back)
+		else
+			minBtn.Text = "^"
+			Tween(mf, {Size = UDim2.new(0, W, 0, H)}, 0.35, Enum.EasingStyle.Back)
+		end
+	end)
+
+	local dragging, dragStart, startPos = false, nil, nil
+	tb.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging = true
+			dragStart = inp.Position
+			startPos = mf.Position
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(inp)
+		if dragging and inp.UserInputType == Enum.UserInputType.MouseMovement then
+			local d = inp.Position - dragStart
+			mf.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+	end)
+
+	Tween(mf, {Size = UDim2.new(0, W, 0, H), Position = UDim2.new(0.5, -W/2, 0.5, -H/2)}, 0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+	local ca = Instance.new("Frame")
+	ca.Name = "Content"
+	ca.Size = UDim2.new(1, 0, 1, -46)
+	ca.Position = UDim2.new(0, 0, 0, 46)
+	ca.BackgroundTransparency = 1
+	ca.ClipsDescendants = true
+	ca.Parent = mf
+
+	local tabBar = Instance.new("Frame")
+	tabBar.Name = "TabBar"
+	tabBar.Size = UDim2.new(1, 0, 0, 38)
+	tabBar.BackgroundColor3 = Color3.fromRGB(10, 0, 20)
+	tabBar.BorderSizePixel = 0
+	tabBar.ZIndex = 3
+	tabBar.Parent = ca
+
+	local tabBarLine = Instance.new("Frame")
+	tabBarLine.Size = UDim2.new(1, 0, 0, 1)
+	tabBarLine.Position = UDim2.new(0, 0, 1, -1)
+	tabBarLine.BackgroundColor3 = Theme.PurpleMid
+	tabBarLine.BorderSizePixel = 0
+	tabBarLine.ZIndex = 4
+	tabBarLine.Parent = tabBar
+	local tlg2 = Instance.new("UIGradient")
+	tlg2.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(60,10,100)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(107,33,168)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(60,10,100)),
+	})
+	tlg2.Parent = tabBarLine
+
+	local tabLayout = Instance.new("UIListLayout")
+	tabLayout.FillDirection = Enum.FillDirection.Horizontal
+	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	tabLayout.Padding = UDim.new(0, 0)
+	tabLayout.Parent = tabBar
+
+	local indicator = Instance.new("Frame")
+	indicator.Name = "Indicator"
+	indicator.Size = UDim2.new(0, 80, 0, 2)
+	indicator.Position = UDim2.new(0, 0, 1, -2)
+	indicator.BackgroundColor3 = Theme.PurpleBright
+	indicator.BorderSizePixel = 0
+	indicator.ZIndex = 5
+	indicator.Parent = tabBar
+	Corner(2, indicator)
+	local indGrad = Instance.new("UIGradient")
+	indGrad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Theme.PurpleBright),
+		ColorSequenceKeypoint.new(0.5, Theme.BlueCyan),
+		ColorSequenceKeypoint.new(1, Theme.PurpleBright),
+	})
+	indGrad.Parent = indicator
+
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Size = UDim2.new(1, 0, 1, -38)
+	scroll.Position = UDim2.new(0, 0, 0, 38)
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 3
+	scroll.ScrollBarImageColor3 = Theme.PurpleMid
+	scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.Parent = ca
+
+	local win = {
+		ScreenGui = sg, Main = mf, TabBar = tabBar,
+		Indicator = indicator, Scroll = scroll,
+		Tabs = {}, TabBtns = {}, TabPanels = {},
+		TabCount = 0, ActiveTab = nil,
+		Notify = Notify,
+	}
+	setmetatable(win, NexusUI)
+	return win
+end
+
+function NexusUI:CreateTab(win, config)
+	config = config or {}
+	local name  = config.Name or "Tab"
+	local icon  = config.Icon or ""
+	local badge = config.Badge or nil
+	local TW    = 80
+
+	win.TabCount = win.TabCount + 1
+	local idx = win.TabCount
+
+	local btn = Instance.new("TextButton")
+	btn.Text = icon .. " " .. name
+	btn.TextSize = 11
+	btn.Font = Enum.Font.GothamBold
+	btn.TextColor3 = Theme.TextDim
+	btn.BackgroundColor3 = Color3.fromRGB(10, 0, 20)
+	btn.BackgroundTransparency = 0
+	btn.Size = UDim2.new(0, TW, 1, 0)
+	btn.ZIndex = 4
+	btn.LayoutOrder = idx
+	btn.Parent = win.TabBar
+
+	if badge then
+		local bf = Instance.new("Frame")
+		bf.Size = UDim2.new(0, 16, 0, 16)
+		bf.Position = UDim2.new(1, -16, 0, 6)
+		bf.BackgroundColor3 = Theme.PurpleBright
+		bf.ZIndex = 5
+		bf.Parent = btn
+		Corner(8, bf)
+		local bl = Instance.new("TextLabel")
+		bl.Text = tostring(badge)
+		bl.TextSize = 9
+		bl.Font = Enum.Font.GothamBold
+		bl.TextColor3 = Color3.fromRGB(255,255,255)
+		bl.BackgroundTransparency = 1
+		bl.Size = UDim2.new(1,0,1,0)
+		bl.ZIndex = 6
+		bl.Parent = bf
+	end
+
+	local panel = Instance.new("Frame")
+	panel.Name = "Panel_" .. name
+	panel.Size = UDim2.new(1, 0, 0, 0)
+	panel.BackgroundTransparency = 1
+	panel.AutomaticSize = Enum.AutomaticSize.Y
+	panel.Visible = false
+	panel.Parent = win.Scroll
+
+	local pl = Instance.new("UIListLayout")
+	pl.FillDirection = Enum.FillDirection.Vertical
+	pl.SortOrder = Enum.SortOrder.LayoutOrder
+	pl.Padding = UDim.new(0, 4)
+	pl.Parent = panel
+	Pad(8, 12, 10, 10, panel)
+
+	win.TabBtns[idx] = btn
+	win.TabPanels[idx] = panel
+
+	local indColors = {Theme.PurpleBright, Theme.BlueBright, Theme.BlueCyan, Theme.PurpleGlow, Theme.Green}
+
+	local function activate()
+		for _, p in pairs(win.TabPanels) do p.Visible = false end
+		for _, b in pairs(win.TabBtns) do Tween(b, {TextColor3 = Theme.TextDim}, 0.2) end
+		panel.Visible = true
+		win.ActiveTab = idx
+		Tween(btn, {TextColor3 = Theme.PurpleGlow}, 0.2)
+		Tween(win.Indicator, {
+			Size = UDim2.new(0, TW, 0, 2),
+			Position = UDim2.new(0, (idx-1)*TW, 1, -2),
+			BackgroundColor3 = indColors[(idx-1)%#indColors+1],
+		}, 0.3, Enum.EasingStyle.Back)
+	end
+
+	btn.MouseButton1Click:Connect(activate)
+	btn.MouseEnter:Connect(function()
+		if win.ActiveTab ~= idx then Tween(btn, {TextColor3 = Theme.TextSecondary}, 0.15) end
+	end)
+	btn.MouseLeave:Connect(function()
+		if win.ActiveTab ~= idx then Tween(btn, {TextColor3 = Theme.TextDim}, 0.15) end
+	end)
+
+	if idx == 1 then activate() end
+
+	local tabObj = {Panel = panel, Button = btn, Win = win, Count = 0}
+	return tabObj
+end
+
+function NexusUI:AddSection(tab, name)
+	tab.Count = tab.Count + 1
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 26)
+	f.BackgroundTransparency = 1
+	f.LayoutOrder = tab.Count
+	f.Parent = tab.Panel
+
+	local l = Instance.new("TextLabel")
+	l.Text = "// " .. string.upper(name)
+	l.TextSize = 10
+	l.Font = Enum.Font.GothamBold
+	l.TextColor3 = Theme.TextDim
+	l.BackgroundTransparency = 1
+	l.Size = UDim2.new(0.5, 0, 1, 0)
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.Parent = f
+
+	local line = Instance.new("Frame")
+	line.Size = UDim2.new(0.55, 0, 0, 1)
+	line.Position = UDim2.new(0.45, 0, 0.5, 0)
+	line.BackgroundColor3 = Theme.PurpleDim
+	line.BorderSizePixel = 0
+	line.Parent = f
+	local lg = Instance.new("UIGradient")
+	lg.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Theme.PurpleMid), ColorSequenceKeypoint.new(1, Color3.fromRGB(10,0,18))})
+	lg.Parent = line
+end
+
+function NexusUI:AddLabel(tab, config)
+	config = config or {}
+	tab.Count = tab.Count + 1
+	local text      = config.Text or "Label"
+	local icon      = config.Icon or "?"
+	local badge     = config.Badge or nil
+	local badgeCol  = config.BadgeColor or Theme.PurpleBright
+
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 38)
+	f.BackgroundColor3 = Theme.BgItem
+	f.BorderSizePixel = 0
+	f.LayoutOrder = tab.Count
+	f.Parent = tab.Panel
+	Corner(8, f)
+
+	local lb = Instance.new("Frame")
+	lb.Size = UDim2.new(0, 3, 1, 0)
+	lb.BackgroundColor3 = Theme.PurpleBright
+	lb.BorderSizePixel = 0
+	lb.Parent = f
+	Corner(3, lb)
+
+	f.InputBegan:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseMovement then Tween(f, {BackgroundColor3 = Theme.BgCard}, 0.15) Tween(lb, {BackgroundColor3 = Theme.BlueBright}, 0.15) end end)
+	f.InputEnded:Connect(function(i) if i.UserInputType == Enum.UserInputType.MouseMovement then Tween(f, {BackgroundColor3 = Theme.BgItem}, 0.15) Tween(lb, {BackgroundColor3 = Theme.PurpleBright}, 0.15) end end)
+
+	local ico = Instance.new("TextLabel")
+	ico.Text = icon ico.TextSize = 16 ico.Font = Enum.Font.Gotham
+	ico.TextColor3 = Theme.TextPrimary ico.BackgroundTransparency = 1
+	ico.Size = UDim2.new(0, 24, 1, 0) ico.Position = UDim2.new(0, 10, 0, 0)
+	ico.Parent = f
+
+	local tl = Instance.new("TextLabel")
+	tl.Text = text tl.TextSize = 13 tl.Font = Enum.Font.GothamMedium
+	tl.TextColor3 = Theme.TextPrimary tl.BackgroundTransparency = 1
+	tl.Size = UDim2.new(1, -80, 1, 0) tl.Position = UDim2.new(0, 40, 0, 0)
+	tl.TextXAlignment = Enum.TextXAlignment.Left tl.Parent = f
+
+	if badge then
+		local bf = Instance.new("Frame")
+		bf.Size = UDim2.new(0, 0, 0, 20) bf.AnchorPoint = Vector2.new(1, 0.5)
+		bf.Position = UDim2.new(1, -8, 0.5, 0) bf.AutomaticSize = Enum.AutomaticSize.X
+		bf.BackgroundColor3 = Color3.fromRGB(30,0,50) bf.BorderSizePixel = 0
+		bf.Parent = f Corner(10, bf) Stroke(badgeCol, 1, bf) Pad(0,0,8,8,bf)
+		local bl = Instance.new("TextLabel")
+		bl.Text = badge bl.TextSize = 9 bl.Font = Enum.Font.GothamBold
+		bl.TextColor3 = badgeCol bl.BackgroundTransparency = 1
+		bl.Size = UDim2.new(0,0,1,0) bl.AutomaticSize = Enum.AutomaticSize.X
+		bl.Parent = bf
+	end
+	return tl
+end
+
+function NexusUI:AddToggle(tab, config)
+	config = config or {}
+	tab.Count = tab.Count + 1
+	local name     = config.Name or "Toggle"
+	local desc     = config.Desc or ""
+	local icon     = config.Icon or "?"
+	local default  = config.Default or false
+	local callback = config.Callback or function() end
+	local toggled  = default
+
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 48) f.BackgroundColor3 = toggled and Theme.BgCard or Theme.BgItem
+	f.BorderSizePixel = 0 f.LayoutOrder = tab.Count f.Parent = tab.Panel
+	Corner(8, f)
+	local fs = Stroke(toggled and Theme.PurpleMid or Color3.fromRGB(40,0,60), 1, f)
+
+	local ico = Instance.new("TextLabel")
+	ico.Text = icon ico.TextSize = 18 ico.Font = Enum.Font.Gotham
+	ico.TextColor3 = Theme.TextPrimary ico.BackgroundTransparency = 1
+	ico.Size = UDim2.new(0,30,1,0) ico.Position = UDim2.new(0,10,0,0)
+	ico.Parent = f
+
+	local nl = Instance.new("TextLabel")
+	nl.Text = name nl.TextSize = 13 nl.Font = Enum.Font.GothamMedium
+	nl.TextColor3 = Theme.TextPrimary nl.BackgroundTransparency = 1
+	nl.Size = UDim2.new(1,-90,0,20) nl.Position = UDim2.new(0,44,0,7)
+	nl.TextXAlignment = Enum.TextXAlignment.Left nl.Parent = f
+
+	local dl = Instance.new("TextLabel")
+	dl.Text = desc dl.TextSize = 11 dl.Font = Enum.Font.Gotham
+	dl.TextColor3 = Theme.TextDim dl.BackgroundTransparency = 1
+	dl.Size = UDim2.new(1,-90,0,14) dl.Position = UDim2.new(0,44,0,27)
+	dl.TextXAlignment = Enum.TextXAlignment.Left dl.Parent = f
+
+	local track = Instance.new("Frame")
+	track.Size = UDim2.new(0,44,0,24) track.AnchorPoint = Vector2.new(1,0.5)
+	track.Position = UDim2.new(1,-12,0.5,0)
+	track.BackgroundColor3 = toggled and Theme.PurpleMid or Color3.fromRGB(50,10,80)
+	track.BorderSizePixel = 0 track.Parent = f
+	Corner(12, track)
+	local ts = Stroke(toggled and Theme.PurpleBright or Theme.PurpleDim, 1, track)
+
+	local knob = Instance.new("Frame")
+	knob.Size = UDim2.new(0,16,0,16)
+	knob.Position = toggled and UDim2.new(0,24,0,4) or UDim2.new(0,4,0,4)
+	knob.BackgroundColor3 = toggled and Color3.fromRGB(255,255,255) or Color3.fromRGB(150,120,180)
+	knob.BorderSizePixel = 0 knob.Parent = track
+	Corner(8, knob)
+
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1,0,1,0) btn.BackgroundTransparency = 1
+	btn.Text = "" btn.Parent = f
+
+	btn.MouseButton1Click:Connect(function()
+		toggled = not toggled
+		if toggled then
+			Tween(knob,  {Position = UDim2.new(0,24,0,4), BackgroundColor3 = Color3.fromRGB(255,255,255)}, 0.25, Enum.EasingStyle.Back)
+			Tween(track, {BackgroundColor3 = Theme.PurpleMid}, 0.2)
+			Tween(ts,    {Color = Theme.PurpleBright}, 0.2)
+			Tween(f,     {BackgroundColor3 = Theme.BgCard}, 0.2)
+			Tween(fs,    {Color = Theme.PurpleMid}, 0.2)
+		else
+			Tween(knob,  {Position = UDim2.new(0,4,0,4), BackgroundColor3 = Color3.fromRGB(150,120,180)}, 0.25, Enum.EasingStyle.Back)
+			Tween(track, {BackgroundColor3 = Color3.fromRGB(50,10,80)}, 0.2)
+			Tween(ts,    {Color = Theme.PurpleDim}, 0.2)
+			Tween(f,     {BackgroundColor3 = Theme.BgItem}, 0.2)
+			Tween(fs,    {Color = Color3.fromRGB(40,0,60)}, 0.2)
+		end
+		callback(toggled)
+	end)
+
+	return {Frame=f, Get=function() return toggled end}
+end
+
+function NexusUI:AddSelect(tab, config)
+	config = config or {}
+	tab.Count = tab.Count + 1
+	local name     = config.Name or "Select"
+	local options  = config.Options or {"Option 1"}
+	local default  = config.Default or options[1]
+	local callback = config.Callback or function() end
+	local selected = default
+	local isOpen   = false
+
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1,0,0,70) f.BackgroundColor3 = Theme.BgItem
+	f.BorderSizePixel = 0 f.LayoutOrder = tab.Count
+	f.ClipsDescendants = false f.Parent = tab.Panel
+	Corner(8, f)
+
+	local tl = Instance.new("TextLabel")
+	tl.Text = name tl.TextSize = 11 tl.Font = Enum.Font.GothamBold
+	tl.TextColor3 = Theme.TextSecondary tl.BackgroundTransparency = 1
+	tl.Size = UDim2.new(1,-20,0,20) tl.Position = UDim2.new(0,10,0,6)
+	tl.TextXAlignment = Enum.TextXAlignment.Left tl.Parent = f
+
+	local tbtn = Instance.new("TextButton")
+	tbtn.Text = selected .. "  ▾" tbtn.TextSize = 13 tbtn.Font = Enum.Font.GothamMedium
+	tbtn.TextColor3 = Theme.TextPrimary tbtn.BackgroundColor3 = Color3.fromRGB(30,0,55)
+	tbtn.Size = UDim2.new(1,-16,0,32) tbtn.Position = UDim2.new(0,8,0,30)
+	tbtn.TextXAlignment = Enum.TextXAlignment.Center tbtn.ZIndex = 5
+	tbtn.Parent = f Corner(8, tbtn) Stroke(Theme.PurpleMid, 1, tbtn)
+
+	tbtn.MouseEnter:Connect(function() Tween(tbtn, {BackgroundColor3=Theme.BgCard}, 0.15) end)
+	tbtn.MouseLeave:Connect(function() if not isOpen then Tween(tbtn, {BackgroundColor3=Color3.fromRGB(30,0,55)}, 0.15) end end)
+
+	local df = Instance.new("Frame")
+	df.Size = UDim2.new(1,-16,0,0) df.Position = UDim2.new(0,8,0,66)
+	df.BackgroundColor3 = Color3.fromRGB(15,0,28) df.BorderSizePixel = 0
+	df.ZIndex = 10 df.ClipsDescendants = true df.Visible = false
+	df.Parent = f Corner(8, df) Stroke(Theme.PurpleMid, 1, df)
+
+	local dl = Instance.new("UIListLayout")
+	dl.FillDirection = Enum.FillDirection.Vertical dl.SortOrder = Enum.SortOrder.LayoutOrder
+	dl.Parent = df
+
+	for i, opt in ipairs(options) do
+		local ob = Instance.new("TextButton")
+		ob.Text = "  ● " .. opt ob.TextSize = 12 ob.Font = Enum.Font.GothamMedium
+		ob.TextColor3 = opt==selected and Theme.PurpleBright or Theme.TextSecondary
+		ob.BackgroundColor3 = opt==selected and Color3.fromRGB(35,0,60) or Color3.fromRGB(15,0,28)
+		ob.Size = UDim2.new(1,0,0,32) ob.TextXAlignment = Enum.TextXAlignment.Left
+		ob.ZIndex = 11 ob.LayoutOrder = i ob.Parent = df
+		ob.MouseEnter:Connect(function() Tween(ob,{BackgroundColor3=Color3.fromRGB(40,5,70),TextColor3=Theme.PurpleGlow},0.1) end)
+		ob.MouseLeave:Connect(function() Tween(ob,{BackgroundColor3=opt==selected and Color3.fromRGB(35,0,60) or Color3.fromRGB(15,0,28),TextColor3=opt==selected and Theme.PurpleBright or Theme.TextSecondary},0.1) end)
+		ob.MouseButton1Click:Connect(function()
+			selected = opt
+			tbtn.Text = opt .. "  ▾"
+			for _,ch in pairs(df:GetChildren()) do
+				if ch:IsA("TextButton") then Tween(ch,{BackgroundColor3=Color3.fromRGB(15,0,28),TextColor3=Theme.TextSecondary},0.15) end
+			end
+			Tween(ob,{BackgroundColor3=Color3.fromRGB(35,0,60),TextColor3=Theme.PurpleBright},0.15)
+			isOpen = false
+			Tween(df,{Size=UDim2.new(1,-16,0,0)},0.25,Enum.EasingStyle.Back)
+			task.delay(0.26,function() df.Visible=false end)
+			f.Size = UDim2.new(1,0,0,70)
+			callback(selected)
+		end)
+	end
+
+	tbtn.MouseButton1Click:Connect(function()
+		isOpen = not isOpen
+		if isOpen then
+			df.Visible = true
+			local dh = #options * 32
+			Tween(df,{Size=UDim2.new(1,-16,0,dh)},0.25,Enum.EasingStyle.Back)
+			f.Size = UDim2.new(1,0,0,70+dh+4)
+		else
+			Tween(df,{Size=UDim2.new(1,-16,0,0)},0.2)
+			task.delay(0.22,function() df.Visible=false end)
+			f.Size = UDim2.new(1,0,0,70)
+		end
+	end)
+
+	return {Frame=f, Get=function() return selected end}
+end
+
+function NexusUI:AddCheckbox(tab, config)
+	config = config or {}
+	tab.Count = tab.Count + 1
+	local name     = config.Name or "Checkbox"
+	local desc     = config.Desc or ""
+	local icon     = config.Icon or "✦"
+	local default  = config.Default or false
+	local callback = config.Callback or function() end
+	local checked  = default
+
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1,0,0,44) f.BackgroundColor3 = checked and Theme.BgCard or Theme.BgItem
+	f.BorderSizePixel = 0 f.LayoutOrder = tab.Count f.Parent = tab.Panel
+	Corner(8, f)
+	local fs = Stroke(checked and Theme.PurpleMid or Color3.fromRGB(35,0,55), 1, f)
+
+	local ico = Instance.new("TextLabel")
+	ico.Text=icon ico.TextSize=15 ico.Font=Enum.Font.Gotham
+	ico.TextColor3=Theme.TextSecondary ico.BackgroundTransparency=1
+	ico.Size=UDim2.new(0,24,1,0) ico.Position=UDim2.new(0,10,0,0) ico.Parent=f
+
+	local nl = Instance.new("TextLabel")
+	nl.Text=name nl.TextSize=13 nl.Font=Enum.Font.GothamMedium
+	nl.TextColor3=Theme.TextPrimary nl.BackgroundTransparency=1
+	nl.Size=UDim2.new(1,-80,0,18) nl.Position=UDim2.new(0,38,0,6)
+	nl.TextXAlignment=Enum.TextXAlignment.Left nl.Parent=f
+
+	local dl = Instance.new("TextLabel")
+	dl.Text=desc dl.TextSize=10 dl.Font=Enum.Font.Gotham
+	dl.TextColor3=Theme.TextDim dl.BackgroundTransparency=1
+	dl.Size=UDim2.new(1,-80,0,14) dl.Position=UDim2.new(0,38,0,24)
+	dl.TextXAlignment=Enum.TextXAlignment.Left dl.Parent=f
+
+	local box = Instance.new("Frame")
+	box.Size=UDim2.new(0,22,0,22) box.AnchorPoint=Vector2.new(1,0.5)
+	box.Position=UDim2.new(1,-12,0.5,0)
+	box.BackgroundColor3=checked and Theme.PurpleMid or Color3.fromRGB(40,5,70)
+	box.BorderSizePixel=0 box.Parent=f
+	Corner(6, box)
+	local bs = Stroke(checked and Theme.PurpleBright or Theme.PurpleDim, 2, box)
+
+	local cm = Instance.new("TextLabel")
+	cm.Text="✓" cm.TextSize=14 cm.Font=Enum.Font.GothamBold
+	cm.TextColor3=Color3.fromRGB(255,255,255) cm.BackgroundTransparency=1
+	cm.Size=UDim2.new(1,0,1,0) cm.TextTransparency=checked and 0 or 1
+	cm.Parent=box
+
+	local btn = Instance.new("TextButton")
+	btn.Size=UDim2.new(1,0,1,0) btn.BackgroundTransparency=1
+	btn.Text="" btn.Parent=f
+
+	btn.MouseButton1Click:Connect(function()
+		checked = not checked
+		if checked then
+			Tween(box,{BackgroundColor3=Theme.PurpleMid},0.2)
+			Tween(bs,{Color=Theme.PurpleBright},0.2)
+			Tween(cm,{TextTransparency=0},0.15)
+			Tween(f,{BackgroundColor3=Theme.BgCard},0.2)
+			Tween(fs,{Color=Theme.PurpleMid},0.2)
+		else
+			Tween(box,{BackgroundColor3=Color3.fromRGB(40,5,70)},0.2)
+			Tween(bs,{Color=Theme.PurpleDim},0.2)
+			Tween(cm,{TextTransparency=1},0.15)
+			Tween(f,{BackgroundColor3=Theme.BgItem},0.2)
+			Tween(fs,{Color=Color3.fromRGB(35,0,55)},0.2)
+		end
+		callback(checked)
+	end)
+
+	return {Frame=f, Get=function() return checked end}
+end
+
+function NexusUI:AddButton(tab, config)
+	config = config or {}
+	tab.Count = tab.Count + 1
+	local name     = config.Name or "Button"
+	local icon     = config.Icon or ""
+	local style    = config.Style or "primary"
+	local callback = config.Callback or function() end
+
+	local bgC  = {primary=Theme.PurpleMid, secondary=Color3.fromRGB(37,80,160), danger=Color3.fromRGB(120,30,30), ghost=Color3.fromRGB(30,5,50)}
+	local txC  = {primary=Color3.fromRGB(255,255,255), secondary=Theme.BlueBright, danger=Theme.Red, ghost=Theme.TextSecondary}
+	local stC  = {primary=Theme.PurpleBright, secondary=Theme.BlueMid, danger=Theme.Red, ghost=Theme.PurpleDim}
+	local hvC  = {primary=Theme.PurpleBright, secondary=Color3.fromRGB(59,130,246), danger=Color3.fromRGB(180,50,50), ghost=Theme.PurpleDim}
+
+	local btn = Instance.new("TextButton")
+	btn.Text=(icon~="" and icon.."  " or "")..name btn.TextSize=13
+	btn.Font=Enum.Font.GothamBold btn.TextColor3=txC[style] or Theme.TextPrimary
+	btn.BackgroundColor3=bgC[style] or Theme.PurpleMid
+	btn.Size=UDim2.new(1,0,0,38) btn.LayoutOrder=tab.Count btn.Parent=tab.Panel
+	Corner(8, btn) Stroke(stC[style] or Theme.PurpleBright, 1, btn)
+
+	btn.MouseEnter:Connect(function() Tween(btn,{BackgroundColor3=hvC[style]},0.15) end)
+	btn.MouseLeave:Connect(function() Tween(btn,{BackgroundColor3=bgC[style]},0.15) end)
+	btn.MouseButton1Down:Connect(function() Tween(btn,{Size=UDim2.new(1,0,0,34)},0.08) end)
+	btn.MouseButton1Up:Connect(function() Tween(btn,{Size=UDim2.new(1,0,0,38)},0.15,Enum.EasingStyle.Back) end)
+	btn.MouseButton1Click:Connect(callback)
+
+	return btn
+end
+
+function NexusUI:AddSlider(tab, config)
+	config = config or {}
+	tab.Count = tab.Count + 1
+	local name     = config.Name or "Slider"
+	local icon     = config.Icon or "🎚️"
+	local min      = config.Min or 0
+	local max      = config.Max or 100
+	local default  = config.Default or min
+	local suffix   = config.Suffix or ""
+	local callback = config.Callback or function() end
+	local value    = math.clamp(default, min, max)
+	local isDrag   = false
+
+	local f = Instance.new("Frame")
+	f.Size=UDim2.new(1,0,0,64) f.BackgroundColor3=Theme.BgItem
+	f.BorderSizePixel=0 f.LayoutOrder=tab.Count f.Parent=tab.Panel
+	Corner(8, f)
+
+	local nl = Instance.new("TextLabel")
+	nl.Text=icon.."  "..name nl.TextSize=12 nl.Font=Enum.Font.GothamBold
+	nl.TextColor3=Theme.TextSecondary nl.BackgroundTransparency=1
+	nl.Size=UDim2.new(0.7,0,0,20) nl.Position=UDim2.new(0,10,0,8)
+	nl.TextXAlignment=Enum.TextXAlignment.Left nl.Parent=f
+
+	local vf = Instance.new("Frame")
+	vf.Size=UDim2.new(0,60,0,20) vf.AnchorPoint=Vector2.new(1,0)
+	vf.Position=UDim2.new(1,-10,0,8) vf.BackgroundColor3=Color3.fromRGB(30,0,55)
+	vf.BorderSizePixel=0 vf.Parent=f Corner(10,vf) Stroke(Theme.PurpleMid,1,vf)
+
+	local vl = Instance.new("TextLabel")
+	vl.Text=tostring(value)..suffix vl.TextSize=11 vl.Font=Enum.Font.GothamBold
+	vl.TextColor3=Theme.PurpleBright vl.BackgroundTransparency=1
+	vl.Size=UDim2.new(1,0,1,0) vl.Parent=vf
+
+	local track = Instance.new("Frame")
+	track.Size=UDim2.new(1,-20,0,6) track.Position=UDim2.new(0,10,0,38)
+	track.BackgroundColor3=Color3.fromRGB(40,5,70)
+	track.BorderSizePixel=0 track.Parent=f Corner(3,track)
+
+	local pct = (value-min)/(max-min)
+	local fill = Instance.new("Frame")
+	fill.Size=UDim2.new(pct,0,1,0) fill.BackgroundColor3=Theme.PurpleMid
+	fill.BorderSizePixel=0 fill.Parent=track Corner(3,fill)
+	local fg = Instance.new("UIGradient")
+	fg.Color=ColorSequence.new({ColorSequenceKeypoint.new(0,Theme.PurpleMid),ColorSequenceKeypoint.new(0.5,Theme.BlueMid),ColorSequenceKeypoint.new(1,Theme.BlueCyan)})
+	fg.Parent=fill
+
+	local thumb = Instance.new("Frame")
+	thumb.Size=UDim2.new(0,18,0,18) thumb.AnchorPoint=Vector2.new(0.5,0.5)
+	thumb.Position=UDim2.new(pct,0,0.5,0) thumb.BackgroundColor3=Theme.PurpleBright
+	thumb.BorderSizePixel=0 thumb.ZIndex=3 thumb.Parent=track
+	Corner(9,thumb) Stroke(Color3.fromRGB(220,200,255),2,thumb)
+
+	local dbtn = Instance.new("TextButton")
+	dbtn.Size=UDim2.new(1,0,0,24) dbtn.Position=UDim2.new(0,10,0,30)
+	dbtn.BackgroundTransparency=1 dbtn.Text="" dbtn.ZIndex=5 dbtn.Parent=f
+
+	local function update(pos)
+		local ap = track.AbsolutePosition
+		local as = track.AbsoluteSize
+		local rx = math.clamp(pos.X - ap.X, 0, as.X)
+		local p  = rx / as.X
+		value = math.floor(min + p*(max-min))
+		vl.Text = tostring(value)..suffix
+		Tween(fill,  {Size=UDim2.new(p,0,1,0)}, 0.05)
+		Tween(thumb, {Position=UDim2.new(p,0,0.5,0)}, 0.05)
+		callback(value)
+	end
+
+	dbtn.InputBegan:Connect(function(i)
+		if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+			isDrag=true
+			Tween(thumb,{Size=UDim2.new(0,22,0,22),BackgroundColor3=Theme.PurpleGlow},0.1)
+			update(i.Position)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if isDrag and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then
+			update(i.Position)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(i)
+		if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+			isDrag=false
+			Tween(thumb,{Size=UDim2.new(0,18,0,18),BackgroundColor3=Theme.PurpleBright},0.15,Enum.EasingStyle.Back)
+		end
+	end)
+
+	return {Frame=f, Get=function() return value end}
+end
